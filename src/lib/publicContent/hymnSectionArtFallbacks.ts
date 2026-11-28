@@ -1,102 +1,130 @@
+/**
+ * Verified `content-media` art mapping for Mezmur Library category and occasion cards.
+ * Only approved assets from the Supabase `content-media` library are mapped here;
+ * unmapped sections return `''` so UI components render an accessible text/icon state.
+ */
+import { resolveContentMediaUrl } from '../cms/contentMedia'
 import { resolveMedia } from '../media/mediaResolver'
 
 /**
- * Local 4:3 calendar-web art used when a hymn section has no CMS image_path,
- * or when the stored Storage object 404s (see HymnBrowseCard onError).
- *
- * CMS `mezmur_sections_import.image_path` is the canonical source. Do not
- * preemptively override paths under hymns/sections/ — admin MediaPicker
- * writes there, and the public cards must show those updates.
+ * Verified `content-media` paths matching each section slug.
+ * Every entry has been visually verified against `media_assets` in Supabase Storage.
  */
-const CAL_WEB = '/images/calendar-web'
+const VERIFIED_CONTENT_MEDIA_BY_SLUG: Record<string, string> = {
+  // Holidays & Feasts
+  gena: 'calendar/christ/gena-255444ca-1790968314647.webp',
+  'holidays-gena': 'calendar/christ/gena-255444ca-1790968314647.webp',
+  timket: 'calendar/christ/timket-436e0376-1792010746233.webp',
+  'holidays-timket': 'calendar/christ/timket-436e0376-1792010746233.webp',
+  meskel: 'hymns/sections/holidays-feasts/holidays-meskel.webp',
+  'holidays-meskel': 'hymns/sections/holidays-feasts/holidays-meskel.webp',
+  hosanna: 'hymns/sections/holidays-feasts/holidays-hosanna.webp',
+  'holidays-hosanna': 'hymns/sections/holidays-feasts/holidays-hosanna.webp',
+  siklet: 'hymns/sections/holidays-feasts/holidays-good-friday.webp',
+  'holidays-siklet': 'hymns/sections/holidays-feasts/holidays-good-friday.webp',
+  'holidays-good-friday': 'hymns/sections/holidays-feasts/holidays-good-friday.webp',
+  tinsae: 'hymns/sections/holidays-feasts/holidays-tinsae.webp',
+  'holidays-tinsae': 'hymns/sections/holidays-feasts/holidays-tinsae.webp',
+  erget: 'calendar/christ/erget-d44ebd66-1793582257935.webp',
+  pentecost: 'hymns/sections/holidays-feasts/holidays-pentecost.webp',
+  'holidays-pentecost': 'hymns/sections/holidays-feasts/holidays-pentecost.webp',
+  'debre-tabor': 'hymns/sections/holidays-feasts/holidays-debre-tabor.webp',
+  'holidays-debre-tabor': 'hymns/sections/holidays-feasts/holidays-debre-tabor.webp',
+  filseta: 'hymns/sections/holidays-feasts/holidays-filseta.webp',
+  'holidays-filseta': 'hymns/sections/holidays-feasts/holidays-filseta.webp',
+  'kidane-mihret': 'hymns/sections/holidays-feasts/holidays-kidane-mihret.webp',
+  'holidays-kidane-mihret': 'hymns/sections/holidays-feasts/holidays-kidane-mihret.webp',
+  'lideta-maryam': 'hymns/sections/holidays-feasts/holidays-lideta-maryam.webp',
+  'holidays-lideta-maryam': 'hymns/sections/holidays-feasts/holidays-lideta-maryam.webp',
+  'new-year': 'hymns/sections/holidays-feasts/holidays-new-year.webp',
+  'holidays-annunciation': 'hymns/sections/holidays-feasts/holidays-annunciation.webp',
+  tsige: 'calendar/fasts/tsige-fast-5782786f-1792447869512.webp',
+  'holidays-tsige': 'calendar/fasts/tsige-fast-5782786f-1792447869512.webp',
+  'holy-week': 'hymns/sections/repentance-fasting/repentance-holy-week.webp',
+  'holidays-holy-week': 'hymns/sections/holidays-feasts/holidays-holy-week.webp',
 
-const BY_SLUG: Record<string, string> = {
-  'holidays-meskel': `${CAL_WEB}/Meskel.webp`,
-  'holidays-hosanna': `${CAL_WEB}/Hosanna.webp`,
-  'holidays-new-year': `${CAL_WEB}/Enkutatash.webp`,
-  'holidays-gena': `${CAL_WEB}/Gena.webp`,
-  'holidays-timket': `${CAL_WEB}/Timket.webp`,
-  'holidays-tinsae': `${CAL_WEB}/Fasika.webp`,
-  'holidays-debre-tabor': `${CAL_WEB}/DebreTabor.webp`,
-  'holidays-pentecost': `${CAL_WEB}/Peraklitos.webp`,
-  'holidays-kidane-mihret': `${CAL_WEB}/KidaneMehret.webp`,
-  'holidays-lideta-maryam': `${CAL_WEB}/LidetaMaryam.webp`,
-  'holidays-annunciation': `${CAL_WEB}/Tsinset.webp`,
-  'holidays-holy-week': `${CAL_WEB}/SemuneHimamat.webp`,
-  'holidays-erget': `${CAL_WEB}/Erget.webp`,
-  'holidays-filseta': `${CAL_WEB}/FilsetaFast.webp`,
-  'holidays-good-friday': `${CAL_WEB}/Siqlet.webp`,
-  'holidays-siklet': `${CAL_WEB}/Siqlet.webp`,
-  // Canonical fallback sections (src/lib/publicContent/browseTaxonomy.ts)
-  'christ-salvation': `${CAL_WEB}/MedhaneAlem.webp`,
-  'saint-john-the-baptist': `${CAL_WEB}/SaintJohntheBaptist.webp`,
-  'annual-saint-feasts': `${CAL_WEB}/EthiopianSaintsRemembrance.webp`,
-  'tsome-nebiyat': `${CAL_WEB}/TsomeNebiyat.webp`,
-  'tsome-hawariat': `${CAL_WEB}/TsomeHawaryat.webp`,
-  // Canonical subcategories (matching CATEGORY_ENTRIES & OCCASION_ENTRIES)
-  'kidus-michael': `${CAL_WEB}/SaintMichaelCommemoration.webp`,
-  'saint-michael': `${CAL_WEB}/SaintMichaelCommemoration.webp`,
-  'kidus-gabriel': `${CAL_WEB}/SaintGabrielCommemoration.webp`,
-  'saint-gabriel': `${CAL_WEB}/SaintGabrielCommemoration.webp`,
-  'kidus-giorgis': `${CAL_WEB}/Saint George.webp`,
-  'saint-george': `${CAL_WEB}/Saint George.webp`,
-  'kidus-uriel': `${CAL_WEB}/ArchangelUriel.webp`,
-  'saint-uriel': `${CAL_WEB}/ArchangelUriel.webp`,
-  'kidus-raphael': `${CAL_WEB}/ArchangelRaphael.webp`,
-  'saint-raphael': `${CAL_WEB}/ArchangelRaphael.webp`,
-  'kidus-estifanos-saint-stephen': `${CAL_WEB}/SaintStephen.webp`,
-  'saint-stephen': `${CAL_WEB}/SaintStephen.webp`,
-  'kidus-yared': `${CAL_WEB}/SaintYared.webp`,
-  'saint-yared': `${CAL_WEB}/SaintYared.webp`,
-  'abune-tekle-haymanot': `${CAL_WEB}/AbuneTeklehaymanot.webp`,
-  'abune-gebre-menfes-kidus': `${CAL_WEB}/AbuneGebreMenfesKidus.webp`,
-  'yohannes-metmek-john-the-baptist': `${CAL_WEB}/SaintJohntheBaptist.webp`,
-  'jesus-christ': `${CAL_WEB}/MedhaneAlem.webp`,
-  'christ-hymns': `${CAL_WEB}/MedhaneAlem.webp`,
-  'virgin-mary': `${CAL_WEB}/MarianFeast.webp`,
-  'virgin-mary-hymns': `${CAL_WEB}/MarianFeast.webp`,
-  'holy-trinity': `${CAL_WEB}/HolyTrinityCommemoration.webp`,
-  'holy-spirit': `${CAL_WEB}/Peraklitos.webp`,
-  'cross': `${CAL_WEB}/Meskel.webp`,
-  'salvation': `${CAL_WEB}/MedhaneAlem.webp`,
-  'gena': `${CAL_WEB}/Gena.webp`,
-  'timket': `${CAL_WEB}/Timket.webp`,
-  'meskel': `${CAL_WEB}/Meskel.webp`,
-  'hosanna': `${CAL_WEB}/Hosanna.webp`,
-  'siklet': `${CAL_WEB}/Siqlet.webp`,
-  'tinsae': `${CAL_WEB}/Fasika.webp`,
-  'debre-tabor': `${CAL_WEB}/DebreTabor.webp`,
-  'erget': `${CAL_WEB}/Erget.webp`,
-  'pentecost': `${CAL_WEB}/Peraklitos.webp`,
-  'filseta': `${CAL_WEB}/FilsetaFast.webp`,
-  'kidane-mihret': `${CAL_WEB}/KidaneMehret.webp`,
-  'lideta-maryam': `${CAL_WEB}/LidetaMaryam.webp`,
-  'new-year': `${CAL_WEB}/Enkutatash.webp`,
-  'abiy-tsom': `${CAL_WEB}/AbiyTsom.webp`,
-  'tsome-nineveh': `${CAL_WEB}/Nineveh.webp`,
-  'holy-week': `${CAL_WEB}/SemuneHimamat.webp`,
-  'annual-saint-feast': `${CAL_WEB}/EthiopianSaintsRemembrance.webp`,
-  'saints': `${CAL_WEB}/EthiopianSaintsRemembrance.webp`,
-  'saints-general': `${CAL_WEB}/EthiopianSaintsRemembrance.webp`,
-  'martyrs': `${CAL_WEB}/EthiopianSaintsRemembrance.webp`,
-  'apostles': `${CAL_WEB}/ApostlesRemembrance.webp`,
-  'angels': `${CAL_WEB}/ArchangelsRemembrance.webp`,
-  'holy-angels': `${CAL_WEB}/ArchangelsRemembrance.webp`,
-  'prophets': `${CAL_WEB}/EthiopianSaintsRemembrance.webp`,
-}
+  // Fasting & Repentance
+  'abiy-tsom': 'hymns/sections/repentance-fasting/general-fasting.webp',
+  'fasting-suitable': 'hymns/sections/repentance-fasting/general-fasting.webp',
+  'tsome-nineveh': 'calendar/fasts/tsome-nineveh-3ac03a3a-1793579996838.webp',
+  'tsome-nebiyat': 'calendar/fasts/tsome-nebiyat-29659239-1793580346658.webp',
+  'tsome-hawariat': 'calendar/fasts/apostles-fast-period-63c264dd-1792558554083.webp',
+  repentance: 'hymns/sections/repentance-fasting/repentance.webp',
+  'repentance-fasting': 'hymns/sections/repentance-fasting/repentance.webp',
 
-/** Site-relative fallback URL for a section slug, if known (used for `<img onError>` fallback). */
-export function hymnSectionArtFallback(slug: string | null | undefined): string {
-  const key = String(slug || '')
-    .trim()
-    .toLowerCase()
-  return BY_SLUG[key] || ''
+  // Prayer, Praise & Worship, Trinity, Christ, Virgin Mary
+  prayer: 'hymns/sections/praise-general/prayer.webp',
+  praise: 'hymns/sections/praise-general/praise-worship.webp',
+  'praise-worship': 'hymns/sections/praise-general/praise-worship.webp',
+  'praise-general': 'hymns/sections/praise-general/praise-worship.webp',
+  general: 'hymns/sections/praise-general/general-mezmur.webp',
+  'holy-trinity': 'hymns/sections/praise-general/holy-trinity.webp',
+  'holy-spirit': 'hymns/sections/praise-general/holy-spirit.webp',
+  cross: 'hymns/sections/praise-general/holy-cross.webp',
+  'jesus-christ': 'hymns/sections/jesus-christ/christ-hymns.webp',
+  'christ-hymns': 'hymns/sections/jesus-christ/christ-hymns.webp',
+  'christ-salvation': 'hymns/sections/jesus-christ/christ-hymns.webp',
+  salvation: 'hymns/sections/jesus-christ/christ-hymns.webp',
+  'virgin-mary': 'hymns/sections/virgin-mary/virgin-mary-hymns.webp',
+  'virgin-mary-hymns': 'hymns/sections/virgin-mary/virgin-mary-hymns.webp',
+
+  // Angels & Saints
+  'kidus-michael': 'hymns/sections/angels-saints/saint-michael.webp',
+  'saint-michael': 'hymns/sections/angels-saints/saint-michael.webp',
+  angels: 'hymns/sections/angels-saints/holy-angels.webp',
+  'kidus-gabriel': 'hymns/sections/angels-saints/saint-gabriel.webp',
+  'saint-gabriel': 'hymns/sections/angels-saints/saint-gabriel.webp',
+  'kidus-raphael': 'hymns/sections/angels-saints/saint-raphael.webp',
+  'saint-raphael': 'hymns/sections/angels-saints/saint-raphael.webp',
+  'kidus-uriel': 'hymns/sections/angels-saints/saint-uriel.webp',
+  'saint-uriel': 'hymns/sections/angels-saints/saint-uriel.webp',
+  'kidus-giorgis': 'hymns/sections/angels-saints/saint-george.webp',
+  'saint-george': 'hymns/sections/angels-saints/saint-george.webp',
+  'abune-tekle-haymanot': 'hymns/sections/angels-saints/abune-tekle-haymanot.webp',
+  'abune-gebre-menfes-kidus': 'hymns/sections/angels-saints/abune-gebre-menfes-kidus.webp',
+  'kidus-yared': 'hymns/sections/angels-saints/saint-yared.webp',
+  'saint-yared': 'hymns/sections/angels-saints/saint-yared.webp',
+  'yohannes-metmek-john-the-baptist': 'calendar/general/john-baptist-58467b79-1792604896517.webp',
+  'saint-john-the-baptist': 'calendar/general/john-baptist-58467b79-1792604896517.webp',
+  'kidus-estifanos-saint-stephen': 'hymns/sections/angels-saints/saint-stephen.webp',
+  'saint-stephen': 'hymns/sections/angels-saints/saint-stephen.webp',
+  'kidus-petros': 'calendar/apostles/peter-paul-164d6df4-1790968543917.webp',
+  'kidus-pawlos': 'calendar/apostles/peter-paul-164d6df4-1790968543917.webp',
+  'kidus-yohannes-wengelawi': 'calendar/apostles/john-evangelist-042e2927-1790968453719.webp',
+  'kidus-markos': 'calendar/apostles/mark-a679e980-1792604910426.webp',
+  'abune-aregawi': 'calendar/saints/aregawi-390c2ba2-1792450704073.webp',
+  'kidus-lalibela': 'calendar/saints/lalibela-da6a4cd9-1792604886806.webp',
+  'kidist-arsema': 'hymns/sections/angels-saints/saint-arsema.webp',
+  'kidus-merkorios': 'calendar/martyrs/mercurius-de396c69-1792604809311.webp',
+  apostles: 'hymns/sections/angels-saints/apostles.webp',
+  martyrs: 'hymns/sections/angels-saints/martyrs.webp',
+  saints: 'hymns/sections/angels-saints/saints-general.webp',
+  prophets: 'calendar/prophets/elijah-80d2803a-1790968236404.webp',
+
+  // Sacraments & Church Life
+  wedding: 'hymns/sections/sacraments-church-life/wedding.webp',
+  communion: 'hymns/sections/sacraments-church-life/communion.webp',
+  'sacraments-church-life': 'hymns/sections/sacraments-church-life/communion.webp',
+
+  // Languages
+  'english-mezmur': 'hymns/sections/english-language.webp',
 }
 
 /**
- * Prefer mezmur_sections_import.image_path (via resolved Storage URL), then
- * verified new uploaded `content-media` assets matching the section slug/title,
- * and finally local calendar-web art when no new media exists.
+ * Fallback `content-media` URL for a section slug, if an approved asset exists.
+ * Returns `''` when no approved asset is mapped (no hardcoded local content photos).
+ */
+export function hymnSectionArtFallback(slug: string | null | undefined): string {
+  const key = String(slug || '').trim().toLowerCase()
+  const verifiedPath = VERIFIED_CONTENT_MEDIA_BY_SLUG[key]
+  if (!verifiedPath) return ''
+  return resolveContentMediaUrl(verifiedPath)
+}
+
+/**
+ * Prefer `mezmur_sections_import.image_path` (via resolved Storage URL), then
+ * verified `content-media` assets matching the section slug/title.
+ * Returns `''` when no approved media asset exists so UI renders an accessible text/icon state.
  */
 export function resolveHymnSectionImageUrl(
   slug: string | null | undefined,
@@ -108,6 +136,11 @@ export function resolveHymnSectionImageUrl(
 
   const key = String(slug || '').trim().toLowerCase()
   if (key) {
+    const verifiedPath = VERIFIED_CONTENT_MEDIA_BY_SLUG[key]
+    if (verifiedPath) {
+      const resolved = resolveContentMediaUrl(verifiedPath)
+      if (resolved) return resolved
+    }
     const newMedia = resolveMedia({
       id: key,
       slug: key,
@@ -119,6 +152,5 @@ export function resolveHymnSectionImageUrl(
     }
   }
 
-  const local = hymnSectionArtFallback(slug)
-  return local || resolvedStorageUrl || ''
+  return resolvedStorageUrl || ''
 }

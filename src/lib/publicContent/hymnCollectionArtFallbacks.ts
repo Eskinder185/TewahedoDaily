@@ -1,12 +1,9 @@
 import { resolveContentMediaUrl } from '../cms/contentMedia'
 
 /**
- * Approved artwork for Hymn Browse collections.
- * Prioritizes newly uploaded `content-media` collection artwork (`hymns/collections/*` / `calendar/*`),
- * falling back to local `/images/calendar-web/*.webp` only if Supabase Storage is not configured.
+ * Verified `content-media` storage paths for Mezmur library browse groups.
+ * All artwork is managed through the media system (no hardcoded local content photos).
  */
-const CALENDAR = '/images/calendar-web'
-
 const CONTENT_MEDIA_BY_COLLECTION: Record<string, string> = {
   'jesus-christ-salvation': 'hymns/collections/jesus-christ.webp',
   'jesus-christ': 'hymns/collections/jesus-christ.webp',
@@ -21,42 +18,24 @@ const CONTENT_MEDIA_BY_COLLECTION: Record<string, string> = {
   'repentance-fasting': 'hymns/collections/repentance-fasting-1793162386004.webp',
   'occasion-holidays-feasts': 'hymns/collections/holidays-feasts-1790969755396.webp',
   'holidays-feasts': 'hymns/collections/holidays-feasts-1790969755396.webp',
-  'fasting-seasons': 'calendar/general/great-lent-6feda2f3-1792558641939.webp',
+  'fasting-seasons': 'hymns/sections/repentance-fasting/general-fasting.webp',
   'church-life-sacraments': 'hymns/collections/sacraments-church-life-1793162624070.webp',
   'sacraments-church-life': 'hymns/collections/sacraments-church-life-1793162624070.webp',
-  'anytime-mezmurs': 'hymns/collections/praise-general.webp',
-  'english-mezmur': 'hymns/collections/english-mezmur.webp',
+  'anytime-mezmurs': 'hymns/sections/praise-general/general-mezmur.webp',
   'zemari-singers': 'hymns/collections/zemari-singers-1793162587835.webp',
+  'english-mezmur': 'hymns/collections/english-mezmur.webp',
 }
 
-const LEGACY_BY_COLLECTION: Record<string, string> = {
-  'jesus-christ-salvation': `${CALENDAR}/MedhaneAlem.webp`,
-  'jesus-christ': `${CALENDAR}/MedhaneAlem.webp`,
-  'category-virgin-mary': `${CALENDAR}/MarianFeast.webp`,
-  'virgin-mary': `${CALENDAR}/MarianFeast.webp`,
-  'holy-trinity-holy-spirit': `${CALENDAR}/HolyTrinityCommemoration.webp`,
-  'category-angels-saints': `${CALENDAR}/EthiopianSaintsRemembrance.webp`,
-  'angels-saints': `${CALENDAR}/EthiopianSaintsRemembrance.webp`,
-  'prayer-worship': '/images/chants/chants-mezmur-learning.jpg',
-  'praise-general': '/images/chants/chants-mezmur-learning.jpg',
-  repentance: `${CALENDAR}/AbiyTsom.webp`,
-  'repentance-fasting': `${CALENDAR}/AbiyTsom.webp`,
-  'occasion-holidays-feasts': `${CALENDAR}/JoyfulFeastSeason.webp`,
-  'holidays-feasts': `${CALENDAR}/JoyfulFeastSeason.webp`,
-  'fasting-seasons': `${CALENDAR}/FastingSeasonAtmosphere.webp`,
-  'church-life-sacraments': `${CALENDAR}/TodayInChurch.webp`,
-  'sacraments-church-life': `${CALENDAR}/TodayInChurch.webp`,
-  'anytime-mezmurs': '/images/chants/chants-hero.jpg',
-  'english-mezmur': '/images/chants/chants-hero.jpg',
-  'zemari-singers': '/images/chants/chants-mezmur-learning.jpg',
-}
-
+/**
+ * Fallback media URL for a Mezmur collection/browse group slug using only
+ * verified `content-media` storage assets. Returns `''` when no approved
+ * media asset is mapped so callers render an accessible text/icon state.
+ */
 export function hymnCollectionArtFallback(slug: string | null | undefined): string {
   const key = String(slug || '').trim().toLowerCase()
-  const contentMediaPath = CONTENT_MEDIA_BY_COLLECTION[key]
-  if (contentMediaPath) {
-    const resolved = resolveContentMediaUrl(contentMediaPath)
-    if (resolved) return resolved
+  const contentPath = CONTENT_MEDIA_BY_COLLECTION[key]
+  if (contentPath) {
+    return resolveContentMediaUrl(contentPath)
   }
-  return LEGACY_BY_COLLECTION[key] || ''
+  return ''
 }

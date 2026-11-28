@@ -260,6 +260,8 @@ export function BibleSearchBar({ catalogBooks = [] }: Props) {
               {copy.clear}
             </button>
           ) : null}
+        </div>
+        <div className={styles.voiceRow}>
           <VoiceTranscriptionControl
             ariaLabel={copy.voiceAria}
             onTranscript={applyTranscript}

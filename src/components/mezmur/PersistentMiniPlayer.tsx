@@ -88,7 +88,18 @@ export function PersistentMiniPlayer() {
       )}
       <div className={styles.inner}>
         <Link to={`/hymns/mezmur/${currentTrack.slug}`} className={styles.trackInfo}>
-          {currentTrack.thumbnailUrl ? <img src={currentTrack.thumbnailUrl} alt="" className={styles.thumbnail} /> : <div className={styles.thumbnail} />}
+          {currentTrack.thumbnailUrl ? (
+            <img
+              src={currentTrack.thumbnailUrl}
+              alt=""
+              className={styles.thumbnail}
+              onError={(event) => {
+                event.currentTarget.hidden = true
+              }}
+            />
+          ) : (
+            <div className={styles.thumbnail} />
+          )}
           <div className={styles.textMeta}><p className={styles.title}>{currentTrack.title}</p><p className={styles.subtitle}>{currentTrack.titleAmharic ? `${currentTrack.titleAmharic} · ` : ''}{currentTrack.singerName || 'Tewahedo Zemari'}</p></div>
         </Link>
         <div className={styles.centerControls}>

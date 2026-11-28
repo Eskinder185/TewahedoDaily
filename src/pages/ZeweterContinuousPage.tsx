@@ -92,9 +92,16 @@ export function ZeweterContinuousPage() {
       setBundle(undefined)
       setError(undefined)
     })
+    const timer = window.setTimeout(() => {
+      if (!active) return
+      setError("Loading took too long. Please check your connection and try again.")
+      setBundle(null)
+    }, 12_000)
+
     void loadPrayerCollection(ZEWTER_COLLECTION_SLUG)
       .then((result) => {
         if (!active) return
+        window.clearTimeout(timer)
         if (result) {
           const audit = auditZewterBundle(result)
           logZewterDevAudit(audit)
@@ -103,6 +110,7 @@ export function ZeweterContinuousPage() {
       })
       .catch((cause) => {
         if (!active) return
+        window.clearTimeout(timer)
         const message =
           cause && typeof cause === 'object' && 'message' in cause
             ? String((cause as { message?: unknown }).message)
@@ -113,6 +121,7 @@ export function ZeweterContinuousPage() {
       })
     return () => {
       active = false
+      window.clearTimeout(timer)
     }
   }, [reloadTick])
 

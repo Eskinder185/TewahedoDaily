@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from '../../i18n'
 import { useUiLabel } from '../../lib/i18n/uiLabels'
@@ -57,6 +58,8 @@ export function PracticeMediaCard({
 }: PracticeMediaCardProps) {
   const t = useUiLabel()
   const tt = useTranslation()
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const imgFailed = Boolean(imageUrl && failedUrl === imageUrl)
   const ariaWatchExternal = `${t('watch')} ${title} - ${t('opensInNewTab')}`
   const imageAttrs = imageUrl
     ? responsiveImageAttrs(imageUrl, {
@@ -69,7 +72,7 @@ export function PracticeMediaCard({
   const inner = (
     <>
       <div className={styles.thumbWrap}>
-        {imageUrl ? (
+        {imageUrl && !imgFailed ? (
           <img
             className={styles.thumb}
             src={imageAttrs?.src || imageUrl}
@@ -81,6 +84,7 @@ export function PracticeMediaCard({
             loading={imageAttrs?.loading || 'lazy'}
             decoding="async"
             fetchPriority={imageAttrs?.fetchPriority}
+            onError={() => setFailedUrl(imageUrl)}
           />
         ) : (
           <div className={styles.thumbPh} aria-hidden />

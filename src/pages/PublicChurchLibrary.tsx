@@ -5,6 +5,10 @@ import { supabase } from '../lib/supabase/client'
 import { useTranslation } from '../i18n'
 import { useLocale } from '../lib/i18n/locale'
 import { getChurchLibraryCoverSignedUrl } from '../lib/cms/churchLibraryService'
+import { resolveContentMediaUrl } from '../lib/cms/contentMedia'
+import { countLiturgySections, getLiturgyCollections } from '../lib/prayers/liturgySupabase'
+import { countSynaxariumDays } from '../lib/prayers/synaxariumSupabase'
+import { prayerCollectionPath } from '../lib/prayers/prayerSlug'
 import styles from './PublicChurchLibrary.module.css'
 
 export type PublicBook = {
@@ -31,10 +35,46 @@ const CATEGORY_LABELS: Record<string, { en: string; am: string }> = {
   Patristics: { en: 'Patristics', am: 'የሊቃውንት ጽሑፎች' },
 }
 
+type SacredLibraryCollection = {
+  id: string
+  title: string
+  title_amharic?: string | null
+  description: string
+  category: string
+  badge: string
+  coverUrl: string
+  to: string
+  countLabel: { en: string; am: string }
+}
+
 export function PublicChurchLibrary() {
   const t = useTranslation()
   const { locale } = useLocale()
   const [books, setBooks] = useState<PublicBook[]>([])
+  const [sacredCollections, setSacredCollections] = useState<SacredLibraryCollection[]>([
+    {
+      id: 'divine-liturgy',
+      title: 'Liturgy of the Ethiopian Church',
+      title_amharic: 'ሥርዓተ ቅዳሴ',
+      description: 'The Divine Liturgy (Kidase), anaphoras, and liturgical texts of the Ethiopian Orthodox Tewahedo Church.',
+      category: 'Prayers & Fasting',
+      badge: 'LITURGY',
+      coverUrl: '',
+      to: prayerCollectionPath('divine-liturgy'),
+      countLabel: { en: 'Liturgical texts', am: 'የቅዳሴ ክፍሎች' },
+    },
+    {
+      id: 'synaxarium',
+      title: 'Synaxarium',
+      title_amharic: 'ስንክሳር',
+      description: 'Daily Ethiopian Orthodox commemorations, saints, feasts, and church history.',
+      category: 'Church History',
+      badge: 'SYNAXARIUM',
+      coverUrl: '',
+      to: prayerCollectionPath('synaxarium'),
+      countLabel: { en: 'Daily readings', am: 'ዕለታዊ ምንባባት' },
+    },
+  ])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [retryTick, setRetryTick] = useState(0)
@@ -105,6 +145,102 @@ export function PublicChurchLibrary() {
     }
   }, [retryTick])
 
+  useEffect(() => {
+    let cancelled = false
+    async function loadSacredCollections() {
+      const [liturgyResult, synaxResult] = await Promise.allSettled([
+        getLiturgyCollections(),
+        countSynaxariumDays(),
+      ])
+      if (cancelled) return
+
+      const nextItems: SacredLibraryCollection[] = []
+      if (liturgyResult.status === 'fulfilled' && liturgyResult.value.length > 0) {
+        const enriched = await Promise.all(
+          liturgyResult.value.map(async (item) => {
+            const sectionCount = await countLiturgySections(item.id).catch(() => 0)
+            const resolvedImage = item.imagePath ? resolveContentMediaUrl(item.imagePath) : ''
+            return {
+              id: item.slug || item.id,
+              title: item.title || 'Liturgy of the Ethiopian Church',
+              title_amharic: item.titleAmharic || 'ሥርዓተ ቅዳሴ',
+              description:
+                item.description ||
+                'The Divine Liturgy (Kidase), anaphoras, and liturgical texts of the Ethiopian Orthodox Tewahedo Church.',
+              category: 'Prayers & Fasting',
+              badge: 'LITURGY',
+              coverUrl: resolvedImage,
+              to: prayerCollectionPath(item.slug),
+              countLabel:
+                sectionCount > 0
+                  ? {
+                      en: `${sectionCount} ${sectionCount === 1 ? 'section' : 'sections'}`,
+                      am: `${sectionCount} ክፍሎች`,
+                    }
+                  : { en: 'Liturgical texts', am: 'የቅዳሴ ክፍሎች' },
+            }
+          }),
+        )
+        nextItems.push(...enriched)
+      } else {
+        nextItems.push({
+          id: 'divine-liturgy',
+          title: 'Liturgy of the Ethiopian Church',
+          title_amharic: 'ሥርዓተ ቅዳሴ',
+          description:
+            'The Divine Liturgy (Kidase), anaphoras, and liturgical texts of the Ethiopian Orthodox Tewahedo Church.',
+          category: 'Prayers & Fasting',
+          badge: 'LITURGY',
+          coverUrl: '',
+          to: prayerCollectionPath('divine-liturgy'),
+          countLabel: { en: 'Liturgical texts', am: 'የቅዳሴ ክፍሎች' },
+        })
+      }
+
+      const dayCount = synaxResult.status === 'fulfilled' ? synaxResult.value : 0
+      nextItems.push({
+        id: 'synaxarium',
+        title: 'Synaxarium',
+        title_amharic: 'ስንክሳር',
+        description: 'Daily Ethiopian Orthodox commemorations, saints, feasts, and church history.',
+        category: 'Church History',
+        badge: 'SYNAXARIUM',
+        coverUrl: '',
+        to: prayerCollectionPath('synaxarium'),
+        countLabel:
+          dayCount > 0
+            ? {
+                en: `${dayCount} ${dayCount === 1 ? 'day' : 'days'}`,
+                am: `${dayCount} ቀናት`,
+              }
+            : { en: 'Daily readings', am: 'ዕለታዊ ምንባባት' },
+      })
+
+      if (!cancelled) setSacredCollections(nextItems)
+    }
+
+    void loadSacredCollections()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const filteredSacred = useMemo(() => {
+    return sacredCollections.filter((item) => {
+      const matchCat =
+        selectedCategory === 'All' ||
+        item.category.toLowerCase().includes(selectedCategory.toLowerCase())
+      const query = searchQuery.trim().toLowerCase()
+      const matchQuery =
+        !query ||
+        item.title.toLowerCase().includes(query) ||
+        (item.title_amharic && item.title_amharic.toLowerCase().includes(query)) ||
+        item.description.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query)
+      return matchCat && matchQuery
+    })
+  }, [sacredCollections, searchQuery, selectedCategory])
+
   const filtered = useMemo(() => {
     return books.filter((book) => {
       const matchCat =
@@ -164,6 +300,56 @@ export function PublicChurchLibrary() {
         </div>
       </div>
 
+      {filteredSacred.length > 0 ? (
+        <section
+          className={styles.libraryContent}
+          style={{ marginBottom: '2.5rem' }}
+          aria-label={locale === 'am' ? 'ሥርዓተ ቅዳሴ እና ስንክሳር' : 'Liturgical & Synaxarium Texts'}
+        >
+          <div className={styles.collectionHeading}>
+            <div>
+              <p className={styles.eyebrow}>{locale === 'am' ? 'ቅዱሳት መጻሕፍት እና ሥርዓተ ቤተ ክርስቲያን' : 'Sacred traditions & liturgy'}</p>
+              <h2>{locale === 'am' ? 'ሥርዓተ ቅዳሴ እና ስንክሳር' : 'Liturgical & Synaxarium Texts'}</h2>
+            </div>
+            <span aria-live="polite">{filteredSacred.length} {locale === 'am' ? 'ስብስቦች' : filteredSacred.length === 1 ? 'collection' : 'collections'}</span>
+          </div>
+          <div className={styles.grid}>
+            {filteredSacred.map((item) => (
+              <article key={item.id} className={styles.card}>
+                <div className={styles.coverFrame}>
+                  <span className={styles.coverFallback} aria-hidden="true">✦</span>
+                  {item.coverUrl ? (
+                    <img
+                      src={item.coverUrl}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onError={(event) => {
+                        event.currentTarget.hidden = true
+                      }}
+                    />
+                  ) : null}
+                  <span className={styles.badge}>{item.badge}</span>
+                </div>
+                <div className={styles.cardBody}>
+                  <div className={styles.cardHeader}>
+                    <h3 className={styles.cardTitle}>{locale === 'am' && item.title_amharic ? item.title_amharic : item.title}</h3>
+                  </div>
+                  {locale === 'en' && item.title_amharic ? <p className={styles.cardAmharic} lang="am">{item.title_amharic}</p> : null}
+                  <p className={styles.description}>{item.description}</p>
+                </div>
+                <div className={styles.cardFooter}>
+                  <span className={styles.cardCategory}>{item.countLabel[locale]}</span>
+                  <Link to={item.to} className={styles.readButton}>
+                    {t('library.read')} →
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {loading ? (
         <div className={styles.loadingState} role="status">
           <span className={styles.loadingMark} aria-hidden="true">✦</span>
@@ -178,10 +364,12 @@ export function PublicChurchLibrary() {
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className={styles.emptyState} role="status">
-          <span className={styles.emptyIcon} aria-hidden="true">⌕</span>
-          <p>{t('library.noBooks')}</p>
-        </div>
+        filteredSacred.length === 0 ? (
+          <div className={styles.emptyState} role="status">
+            <span className={styles.emptyIcon} aria-hidden="true">⌕</span>
+            <p>{t('library.noBooks')}</p>
+          </div>
+        ) : null
       ) : (
         <div className={styles.libraryContent}>
           <div className={styles.collectionHeading}>
@@ -197,7 +385,15 @@ export function PublicChurchLibrary() {
               <div className={styles.coverFrame}>
                 <span className={styles.coverFallback} aria-hidden="true">✦</span>
                 {coverUrls[book.id] ? (
-                  <img src={coverUrls[book.id]} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true }} />
+                  <img
+                    src={coverUrls[book.id]}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    onError={(event) => {
+                      event.currentTarget.hidden = true
+                    }}
+                  />
                 ) : null}
                 <span className={styles.badge}>{book.language.toUpperCase()}</span>
               </div>
